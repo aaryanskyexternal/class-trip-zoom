@@ -1,15 +1,200 @@
 <!DOCTYPE html>
-<html><head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Class Trip Gigapixel</title>
-<style>html,body{margin:0;height:100%;background:#000}#v{width:100%;height:100%}</style>
+<html lang="en"><head>
+<!-- EDIT GUIDE: text, specs and links are in the CONFIG block in the script at the bottom.
+     Spot pins and quick-jump pills come from POINTS (use Share Current View to read x, y, z).
+     Colors are the CSS variables under :root. Keep tileSources as "deepzoom.dzi". -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Patratu Valley Expedition · Gigapixel by Aryan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/openseadragon.min.js"></script>
-</head><body><div id="v"></div>
+<style>
+:root{--bg:#060A08;--glass:rgba(12,18,15,.76);--line:rgba(255,255,255,.09);--ink:#F3EFE6;--mist:#8B948D;--acc:#D95B26;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:400 14px/1.45 Inter,system-ui,sans-serif}
+#v{position:fixed;inset:0;background:var(--bg)}
+.hud{transition:opacity .6s ease}
+body.idle .hud{opacity:.15}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--line)}
+/* header */
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:calc(var(--safe-t) + 12px) 14px 28px;background:linear-gradient(rgba(6,10,8,.72),transparent);pointer-events:none}
+header>*{pointer-events:auto}
+h1{margin:0;font:400 30px/1 "Instrument Serif",Georgia,serif;letter-spacing:.03em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tag{font:600 9px Inter;letter-spacing:.12em;color:var(--acc);border:1px solid var(--acc);padding:3px 6px;border-radius:3px;background:rgba(217,91,38,.1)}
+.sub{margin:6px 0 0;font:500 10px Inter;letter-spacing:.14em;color:var(--ink)}
+.meta,.spec{margin:3px 0 0;font:400 11px Inter;color:var(--mist)}
+.tel{margin:6px 0 0;font:400 11px "JetBrains Mono",monospace;font-variant-numeric:tabular-nums;color:var(--mist)}
+.wide{display:none}
+.hbtns{display:flex;gap:8px}
+/* buttons */
+.b{min-width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:500 13px Inter;padding:0 14px;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+.b:hover{background:rgba(255,255,255,.1)}
+.b:focus-visible,.pill:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.b.share{border-color:var(--acc);color:var(--ink)}
+.b.share:hover{box-shadow:0 0 18px rgba(217,91,38,.55);background:rgba(217,91,38,.18)}
+.b.on{border-color:var(--acc)}
+/* dock */
+.dock{position:fixed;z-index:5;left:12px;right:12px;bottom:calc(var(--safe-b) + 12px);border-radius:28px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.tools{display:flex;gap:6px}
+.pills{order:-1;flex:1 0 100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:500 12px Inter;cursor:pointer;white-space:nowrap}
+.pill:hover{border-color:var(--acc)}
+/* minimap */
+#mini{position:fixed;z-index:4;right:12px;bottom:calc(var(--safe-b) + 142px);width:150px;height:100px;border-radius:12px;overflow:hidden;background:var(--glass);border:1px solid var(--line)}
+#mini .displayregion{border:2px solid var(--acc)!important;box-shadow:none}
+#mini.off{display:none}
+/* pins */
+.pin{width:30px;height:30px;border-radius:50%;border:2px solid var(--acc);cursor:pointer;position:relative;background:rgba(6,10,8,.35)}
+.pin::before,.pin::after{content:"";position:absolute;background:var(--acc)}
+.pin::before{left:50%;top:5px;bottom:5px;width:2px;margin-left:-1px}
+.pin::after{top:50%;left:5px;right:5px;height:2px;margin-top:-1px}
+.pin i{position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--acc);animation:rip 2.4s ease-out infinite}
+@keyframes rip{from{transform:scale(1);opacity:.7}to{transform:scale(2.2);opacity:0}}
+/* cards */
+.card{position:fixed;z-index:7;left:12px;right:12px;bottom:calc(var(--safe-b) + 142px);max-width:420px;margin:0 auto;border-radius:18px;padding:16px 18px;display:none}
+.card.show{display:block}
+.card h2{margin:0 0 6px;font:400 24px/1.1 "Instrument Serif",Georgia,serif}
+.card p{margin:0 0 10px;color:var(--ink);opacity:.9}
+.card .row{display:flex;gap:8px}
+#sheet{position:fixed;z-index:8;inset:0;display:none;align-items:flex-end;justify-content:center;background:rgba(6,10,8,.5)}
+#sheet.show{display:flex}
+#sheet .in{width:100%;max-width:560px;max-height:78vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(var(--safe-b) + 20px)}
+#sheet h2{margin:0 0 10px;font:400 28px/1.1 "Instrument Serif",Georgia,serif}
+#sheet p,#sheet li{color:var(--ink);opacity:.92}
+#sheet ul{padding-left:18px;margin:0 0 12px}
+#sheet a{color:var(--acc)}
+@media(min-width:700px){#sheet{align-items:center}#sheet .in{border-radius:22px}.wide{display:block}h1{font-size:40px}}
+@media(min-width:900px){.pills{order:0;flex:1 1 auto;justify-content:center}.dock{left:50%;right:auto;transform:translateX(-50%);width:min(980px,calc(100% - 24px))}#mini{bottom:calc(var(--safe-b) + 92px);width:190px;height:125px}.card{bottom:calc(var(--safe-b) + 92px)}}
+/* toast + loader */
+#toast{position:fixed;z-index:9;left:50%;top:calc(var(--safe-t) + 70px);transform:translate(-50%,-8px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:22px;font:500 12px Inter;transition:opacity .3s,transform .3s;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#load{position:fixed;z-index:10;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .8s}
+#load.done{opacity:0;pointer-events:none}
+#load b{font:400 34px "Instrument Serif",Georgia,serif;letter-spacing:.04em}
+#load span{font:400 11px "JetBrains Mono",monospace;color:var(--mist)}
+#load .bar{width:160px;height:2px;background:var(--line);overflow:hidden}
+#load .bar::after{content:"";display:block;height:100%;width:40%;background:var(--acc);animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+@media(prefers-reduced-motion:reduce){.pin i,#load .bar::after{animation:none}.hud,#toast{transition:none}}
+</style></head><body>
+<div id="v"></div>
+<div id="load"><b>Patratu Valley</b><div class="bar"></div><span id="loadmsg">Loading the valley…</span></div>
+
+<header class="hud">
+  <div>
+    <h1>PATRATU VALLEY <span class="tag wide">PANORAMA BY ARYAN</span></h1>
+    <p class="sub" id="badge"></p>
+    <p class="meta wide" id="shot"></p>
+    <p class="spec wide" id="spec"></p>
+    <p class="tel" id="tel"></p>
+  </div>
+  <div class="hbtns">
+    <button class="b" id="bAbout">About</button>
+    <button class="b" id="bLog">Log</button>
+  </div>
+</header>
+
+<div id="mini" class="hud"></div>
+
+<div class="card glass" id="story">
+  <h2 id="sTitle"></h2><p id="sText"></p>
+  <div class="row"><button class="b share" id="sShare">Share this spot</button><button class="b" id="sClose">Close</button></div>
+</div>
+
+<nav class="dock glass hud" aria-label="Viewer controls">
+  <div class="pills" id="pills"></div>
+  <div class="tools">
+    <button class="b" id="zin" aria-label="Zoom in">+</button>
+    <button class="b" id="zout" aria-label="Zoom out">−</button>
+    <button class="b" id="home" aria-label="Reset view (R)">Reset</button>
+    <button class="b on" id="bMap" aria-label="Toggle minimap">Map</button>
+    <button class="b" id="bFull" aria-label="Fullscreen">Full</button>
+  </div>
+  <button class="b share" id="bShare">Share view</button>
+</nav>
+
+<div id="sheet"><div class="in glass"><div id="sheetBody"></div><button class="b" id="sheetClose" style="margin-top:8px">Close</button></div></div>
+<div id="toast" class="glass"></div>
+
 <script>
-OpenSeadragon({
-  id: "v",
-  prefixUrl: "https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/images/",
-  tileSources: "deepzoom.dzi",
-  showNavigator: true
+/* ===== CONFIG: edit text here ===== */
+const C={
+  mp:"300", frames:"500+", device:"Nothing Phone (2a)",
+  shot:"Shot on Nothing Phone (2a) • 500+ Composite Exposures • Stitched with libvips",
+  place:"Jharkhand, India • 23.63° N, 85.29° E • Elevation ~610m",
+  coords:"23°37′N 85°17′E",
+  tech:"24mm f/1.88",
+  about:"Captured & engineered by Aryan. Shot handheld along the winding Patratu Valley Ghat road and reservoir. Stitched across 500+ locked-exposure frames into a seamless 300-megapixel deep-zoom experience. Explore the hairpin S-curves, distant lake boats, and hidden hillside details.",
+  links:[["GitHub","#"],["Portfolio","#"],["Social","#"]]  /* replace # with your real links */
+};
+/* Spots: x,y,z come from Share view (#x=..&y=..&z=..). These are placeholders: replace them. */
+const POINTS=[
+  {n:"Hairpin #4 S-Curves",t:"Zoom in to see the winding ghat curves.",x:.30,y:.22,z:10},
+  {n:"Patratu Dam Reservoir",t:"Zoom in to see the boats on Patratu Lake.",x:.62,y:.30,z:10},
+  {n:"Valley Viewpoint",t:"Look for the viewpoint where the road opens onto the valley.",x:.48,y:.18,z:8},
+  {n:"Hillside Dhaba",t:"A small roadside stop tucked into the hillside.",x:.20,y:.38,z:12}
+];
+/* ================================== */
+const $=id=>document.getElementById(id), O=OpenSeadragon;
+let home=1,maxz=1,A=.66,mp=C.mp,dragging=false,idleT,cur=null;
+$("badge").textContent="A "+C.mp+"MP GIGAPIXEL PANORAMA BY ARYAN";
+$("shot").textContent=C.shot;$("spec").textContent=C.place+"  |  Technical: "+C.mp+" MP • "+C.tech+" • High-Res Deep Zoom";
+
+const v=O({id:"v",prefixUrl:"https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/images/",tileSources:"deepzoom.dzi",
+  showNavigationControl:false,showNavigator:true,navigatorId:"mini",navigatorAutoFade:false,
+  maxZoomPixelRatio:2,minZoomImageRatio:.9,visibilityRatio:1,constrainDuringPan:true,animationTime:1.1,
+  gestureSettingsTouch:{pinchRotate:false,clickToZoom:false,dblClickToZoom:true},imageLoaderLimit:6,timeout:60000});
+
+function tel(){if(!home)return;const z=(v.viewport.getZoom(true)/home).toFixed(1);$("tel").textContent=mp+" MP | "+z+"x → "+maxz+"x Zoom | "+C.coords}
+function view(){const c=v.viewport.getCenter(true);return{x:c.x,y:c.y,z:v.viewport.getZoom(true)/home}}
+function link(o){return location.origin+location.pathname+"#x="+o.x.toFixed(4)+"&y="+o.y.toFixed(4)+"&z="+o.z.toFixed(2)}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+function copy(s){const ok=()=>toast("View coordinates copied to clipboard • Aryan / Patratu Valley");
+  const fb=()=>{const a=document.createElement("textarea");a.value=s;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){toast(s)}a.remove()};
+  navigator.clipboard?navigator.clipboard.writeText(s).then(ok,fb):fb()}
+function go(p,imm){v.viewport.zoomTo(home*p.z,null,imm);v.viewport.panTo(new O.Point(p.x,p.y),imm)}
+function applyHash(){const m=new URLSearchParams(location.hash.slice(1)),x=+m.get("x"),y=+m.get("y"),z=+m.get("z");
+  if(m.has("x")&&m.has("y")&&m.has("z")&&isFinite(x+y+z)&&z>0){go({x,y,z},true);v.viewport.applyConstraints(true)}}
+
+v.addHandler("open",()=>{
+  const s=v.world.getItemAt(0).source,W=s.dimensions.x,H=s.dimensions.y;A=H/W;mp=(W*H/1e6).toFixed(1);
+  home=v.viewport.getHomeZoom();maxz=(v.viewport.getMaxZoom()/home).toFixed(1);
+  $("badge").textContent="A "+Math.round(mp)+"MP GIGAPIXEL PANORAMA BY ARYAN";
+  POINTS.forEach((p,i)=>{const e=document.createElement("div");e.className="pin";e.title=p.n;e.innerHTML="<i></i>";
+    e.addEventListener("click",()=>{go(p);story(p)});v.addOverlay({element:e,location:new O.Point(p.x,p.y),placement:O.Placement.CENTER,checkResize:false})});
+  applyHash();tel();$("load").classList.add("done");wake();
 });
+v.addHandler("open-failed",()=>{$("loadmsg").textContent="Could not load deepzoom.dzi. Check that deepzoom.dzi and the deepzoom_files folder are in the same folder as this page."});
+v.addHandler("animation",()=>{tel();sleepSoon()});
+v.addHandler("canvas-press",()=>{dragging=true;sleepSoon()});
+v.addHandler("canvas-release",()=>{dragging=false});
+v.addHandler("canvas-click",e=>{if(e.quick)wake()});
+
+/* pills, cards, buttons */
+POINTS.forEach(p=>{const b=document.createElement("button");b.className="pill";b.textContent=p.n;b.onclick=()=>{go(p);story(p)};$("pills").appendChild(b)});
+function story(p){cur=p;$("sTitle").textContent=p.n;$("sText").textContent=p.t;$("story").classList.add("show")}
+$("sClose").onclick=()=>$("story").classList.remove("show");
+$("sShare").onclick=()=>cur&&copy(link(cur));
+$("bShare").onclick=()=>copy(link(view()));
+$("zin").onclick=()=>{v.viewport.zoomBy(1.8);v.viewport.applyConstraints()};
+$("zout").onclick=()=>{v.viewport.zoomBy(1/1.8);v.viewport.applyConstraints()};
+$("home").onclick=()=>{v.viewport.goHome();$("story").classList.remove("show")};
+$("bMap").onclick=e=>{$("mini").classList.toggle("off");e.currentTarget.classList.toggle("on")};
+const de=document.documentElement;
+if(!de.requestFullscreen)$("bFull").style.display="none";
+$("bFull").onclick=()=>document.fullscreenElement?document.exitFullscreen():de.requestFullscreen();
+function sheet(h){$("sheetBody").innerHTML=h;$("sheet").classList.add("show")}
+$("bAbout").onclick=()=>sheet("<h2>About the Expedition</h2><p>"+C.about+"</p><ul>"+C.links.map(l=>'<li><a href="'+l[1]+'" target="_blank" rel="noopener">'+l[0]+"</a></li>").join("")+"</ul>");
+$("bLog").onclick=()=>sheet("<h2>Expedition Log</h2><p>"+C.place+"</p><p>"+C.shot+"</p><ul><li>Photos shot with locked exposure, white balance and focus, row by row with about 30% overlap.</li><li>Aligned and blended with Hugin tools on Google Colab.</li><li>Cut into a deep-zoom tile pyramid with libvips, so your phone loads only what is on screen.</li><li>Served as a static page on GitHub Pages with OpenSeadragon.</li></ul><p>Image size: "+mp+" MP.</p>");
+$("sheetClose").onclick=()=>$("sheet").classList.remove("show");
+$("sheet").onclick=e=>{if(e.target.id==="sheet")$("sheet").classList.remove("show")};
+document.addEventListener("keydown",e=>{wake();if(e.key==="r"||e.key==="R")v.viewport.goHome();if(e.key==="Escape"){$("sheet").classList.remove("show");$("story").classList.remove("show")}});
+
+/* cinematic auto-hide: fade UI after 2.5s of panning/zooming, return on touch or mouse move */
+function wake(){document.body.classList.remove("idle");clearTimeout(idleT)}
+function sleepSoon(){clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add("idle"),2500)}
+document.querySelectorAll(".hud,#story").forEach(el=>el.addEventListener("pointerdown",wake));
+document.addEventListener("mousemove",()=>{if(!dragging)wake()});
 </script></body></html>
